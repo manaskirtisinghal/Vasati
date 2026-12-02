@@ -5,7 +5,17 @@ const geocodingClient= mbxGeocoding({ accessToken: mapToken });
 
 //for all Listings
 module.exports.index = async(req,res)=> {
-    const allListings=await Listing.find({});
+    const op = req.query.search?.trim();
+    let allListings;
+    if(!op){
+        allListings=await Listing.find({});
+    }
+    else allListings = await Listing.find({
+        $or: [
+            { location: { $regex: op, $options: "i" } },
+            { country: { $regex: op, $options: "i" } }
+        ]
+    });
     res.render("listings/index.ejs",{ allListings });
 }
 
