@@ -53,6 +53,9 @@ const listingSchema=new Schema({
     }
 });
 
+listingSchema.index({ location: 1 });
+listingSchema.index({ country: 1 });
+
 listingSchema.post("findOneAndDelete",async (listing) => {
     if(listing){
         await Review.deleteMany({_id:{ $in: listing.reviews } });

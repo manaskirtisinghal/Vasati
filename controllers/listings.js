@@ -6,17 +6,24 @@ const geocodingClient= mbxGeocoding({ accessToken: mapToken });
 //for all Listings
 module.exports.index = async(req,res)=> {
     const op = req.query.search?.trim();
-    let allListings;
-    if(!op){
-        allListings=await Listing.find({});
-    }
-    else allListings = await Listing.find({
+    const filter = op ? {
         $or: [
             { location: { $regex: op, $options: "i" } },
             { country: { $regex: op, $options: "i" } }
         ]
+    } : {};
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = 9;
+    const totalListings = await Listing.countDocuments(filter);
+    const allListings = await Listing.find(filter)
+        .skip((page - 1) * limit)
+        .limit(limit);
+    res.render("listings/index.ejs", {
+        allListings,
+        page,
+        totalPages: Math.ceil(totalListings / limit),
+        search: op || ""
     });
-    res.render("listings/index.ejs",{ allListings });
 }
 
 //new listing
