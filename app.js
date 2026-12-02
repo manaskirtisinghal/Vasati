@@ -1,3 +1,8 @@
+if(process.env.NODE_ENV!="production") {
+    require("dotenv").config();
+}
+
+
 const express=require("express");
 const app=express();
 const mongoose=require("mongoose");
@@ -6,6 +11,7 @@ const methodOverride = require("method-override");
 const ejsMate=require("ejs-mate");
 const ExpressError=require("./utils/ExpressError.js");
 const session = require("express-session");
+const { MongoStore } = require('connect-mongo');
 const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
@@ -25,21 +31,37 @@ app.use(express.urlencoded({extended:true}));
 app.engine("ejs", ejsMate);
 
 const MONGO_URL="mongodb://127.0.0.1:27017/wanderlust"; 
+const dbURL=process.env.ATLASDB_URL;
 
 main()
     .then((res)=>{
         console.log("Connection Successful");
     })
     .catch((err)=>{
-        console.log(err);
+        for (const [host, server] of err.reason?.servers ?? []) {
+            console.log(host, server.error?.message);
+        }
     });
 
 async function main(){
-    await mongoose.connect(MONGO_URL);
+    await mongoose.connect(dbURL);
 }
 
+const store = MongoStore.create({
+    mongoUrl: dbURL,
+    crypto: {
+        secret: process.env.SECRET,
+    },
+    touchAfter: 24 * 3600, //Time between session updates 
+});
+
+store.on("error", (err) => {
+    console.log("ERROR in MONGO SESSION STORE", err);
+});
+
 const sessionOptions = {
-    secret: "mysupersecretstring", 
+    store,
+    secret: process.env.SECRET, 
     resave: false, 
     saveUninitialized: true,
     cookie:{
@@ -47,11 +69,11 @@ const sessionOptions = {
         maxAge:7*24*60*60*1000,//Date set to after 7 days
         httpOnly:true,//to prevent croos-cryptic attacks->means javascript can't read the cookies
     }
-};//To make a session(between user/browser and server) for purpose like temporary storage etc, a session ID with whatever items inside is their which is signed using secret code to maintain data integrity(i.e, nobody can hamper it)
+};//To make a session(between user/browser and server) for purpose like temporary storage etc, a session ID with whatever items inside is their which is signed using secret code to maintain data integrity(i.e, nobody can tamper it)
 
-app.get("/",(req,res)=>{
-    res.send("Root Page");
-});
+// app.get("/",(req,res)=>{
+//     res.send("Root Page");
+// });
 
 app.use(session(sessionOptions));
 app.use(flash());
@@ -63,6 +85,9 @@ passport.use(new LocalStrategy(User.authenticate()));
 
 passport.serializeUser(User.serializeUser());//User related information directly serialize to session 
 passport.deserializeUser(User.deserializeUser());
+
+// Serialize: saves the user’s ID in the session when they log in.
+// Deserialize: reads that ID on later requests, looks up the user, and sets req.user.
 
 app.use((req,res,next)=>{
     res.locals.success = req.flash("success");
@@ -169,4 +194,3 @@ app.listen(8080,()=>{
 
 //https://academo.org/demos/SHA-256-hash-generator/->link for SHA256
 //Passport -> express compatibe middleware for Node.js
-

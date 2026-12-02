@@ -5,7 +5,7 @@
     <div class="col-8 offset-2">
         <h3>Edit Listing</h3>
 
-        <form method="POST" action="/listings/<%= listing._id %>?_method=PATCH" novalidate class="needs-validation">
+        <form method="POST" action="/listings/<%= listing._id %>?_method=PATCH" novalidate class="needs-validation" enctype="multipart/form-data">
 
             <div class="mb-3">
                 <label for="title" class="form-label">Title</label>
@@ -31,15 +31,24 @@
                 <div class="invalid-feedback">Description </div>
             </div>
 
+            <!-- <div class="mb-3">
+                Original Listing Image <br/>
+                <img src="<%=listing.image.url%>" />
+            </div>
+            <p>Edit page par high resolution image ki no need so make less in pixels using cloudinary</p> -->
+
             <div class="mb-3">
-                <label for="image" class="form-label">Image Link</label>
+                Original Listing Image <br/>
+                <img src="<%=originalImageUrl%>" width="350" height="200"/>
+            </div>
+
+            <div class="mb-3">
+                <label for="image" class="form-label">Upload new Image</label>
                 <input
-                    type="text"
+                    type="file"
                     class="form-control"
                     id="image"
                     name="listing[image]"
-                    value="<%= listing.image.url%>"
-                    required
                 >
                 <div class="invalid-feedback">Image should be valid</div>
             </div>

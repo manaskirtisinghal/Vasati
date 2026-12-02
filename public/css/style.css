@@ -121,3 +121,9 @@ body{
 .btns {
     margin-bottom: 2rem;
 }
+
+/*Maps*/
+#map{
+    height:400px;
+    width:80vh;
+}

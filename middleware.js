@@ -62,7 +62,7 @@ module.exports.validateReview = (req,res,next)=>{
     }
 };
 
-//For authorization only the author who created review shoulod delete it nobody else
+//For authorization only the author who created review should delete it nobody else
 module.exports.isReviewAuthor = async (req,res,next) =>{
     let { id,reviewId }=req.params;
     let review = await Review.findById(reviewId);
